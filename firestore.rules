@@ -1,0 +1,358 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isFamilyOwner(familyId) {
+      return isVerifiedUser() && request.auth.uid == familyId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTime(t) {
+      return t is string && t.size() == 5 && t.matches('^[0-2][0-9]:[0-5][0-9]$');
+    }
+
+    function isValidHttpUrl(u) {
+      return u is string && u.size() >= 8 && u.size() <= 500 && u.matches('^https?://.+$');
+    }
+
+    function isValidOptionalUrl(u) {
+      return u is string && (u.size() == 0 || isValidHttpUrl(u));
+    }
+
+    function familyExists(familyId) {
+      return exists(/databases/$(database)/documents/families/$(familyId));
+    }
+
+    function studentExists(familyId, studentId) {
+      return exists(/databases/$(database)/documents/families/$(familyId)/students/$(studentId));
+    }
+
+    // Validation Blueprints
+    function isValidFamily(data, familyId) {
+      return data.keys().hasAll(['ownerId', 'familyName', 'parentPin', 'kioskStrictMode', 'lockMessage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'familyName', 'parentPin', 'kioskStrictMode', 'lockMessage', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == familyId
+        && data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 80
+        && data.parentPin is string && data.parentPin.matches('^[0-9]{4,8}$')
+        && data.kioskStrictMode is bool
+        && data.lockMessage is string && data.lockMessage.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'grade', 'accessCode', 'overrideMode', 'avatarColor', 'lastAckMode', 'lastAckLabel', 'lastAckAt', 'focusAlertCount', 'lastSeenAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'grade', 'accessCode', 'overrideMode', 'avatarColor', 'lastAckMode', 'lastAckLabel', 'lastAckAt', 'focusAlertCount', 'lastSeenAt', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.grade is string && data.grade.size() <= 30
+        && data.accessCode is string && data.accessCode.size() >= 4 && data.accessCode.size() <= 12 && data.accessCode.matches('^[a-zA-Z0-9]+$')
+        && data.overrideMode in ['auto', 'study', 'break', 'locked']
+        && data.avatarColor is string && data.avatarColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.lastAckMode in ['none', 'study', 'break']
+        && data.lastAckLabel is string && data.lastAckLabel.size() <= 80
+        && data.lastAckAt is timestamp
+        && data.focusAlertCount is int && data.focusAlertCount >= 0 && data.focusAlertCount <= 1000000
+        && data.lastSeenAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'mode', 'startTime', 'endTime', 'days', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'startTime', 'endTime', 'days', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.mode in ['study', 'break', 'locked']
+        && isValidTime(data.startTime)
+        && isValidTime(data.endTime)
+        && data.days is list && data.days.size() >= 1 && data.days.size() <= 7
+        && data.days[0] is int && data.days[0] >= 0 && data.days[0] <= 6
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimetable(data) {
+      return data.keys().hasAll(['ownerId', 'dayOfWeek', 'startTime', 'endTime', 'subject', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dayOfWeek', 'startTime', 'endTime', 'subject', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.dayOfWeek is int && data.dayOfWeek >= 0 && data.dayOfWeek <= 6
+        && isValidTime(data.startTime)
+        && isValidTime(data.endTime)
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+        && data.note is string && data.note.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'subject', 'dueTime', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'subject', 'dueTime', 'completed', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.subject is string && data.subject.size() <= 50
+        && data.dueTime is string && data.dueTime.size() <= 40
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'subject', 'content', 'externalUrl', 'hasFile', 'fileName', 'fileMime', 'fileSize', 'chunkCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'subject', 'content', 'externalUrl', 'hasFile', 'fileName', 'fileMime', 'fileSize', 'chunkCount', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.subject is string && data.subject.size() <= 50
+        && data.content is string && data.content.size() <= 4000
+        && isValidOptionalUrl(data.externalUrl)
+        && data.hasFile is bool
+        && data.fileName is string && data.fileName.size() <= 120
+        && data.fileMime is string && data.fileMime.size() <= 120
+        && data.fileSize is int && data.fileSize >= 0 && data.fileSize <= 600000
+        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 6
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFileChunk(data) {
+      return data.keys().hasAll(['ownerId', 'chunkIndex', 'data', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'chunkIndex', 'data', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 5
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 140000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWebLink(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'category', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'url', 'category', 'description', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && isValidHttpUrl(data.url)
+        && data.category in ['study', 'entertainment']
+        && data.description is string && data.description.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['ownerId', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.senderRole in ['parent', 'student']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFocusAlert(data) {
+      return data.keys().hasAll(['ownerId', 'type', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'type', 'detail', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.type in ['visibility', 'fullscreen', 'blocked_link', 'mode_ack']
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // Root Family workspace
+    match /families/{familyId} {
+      allow get: if isFamilyOwner(familyId) && isValidId(familyId);
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isFamilyOwner(familyId) && isValidId(familyId)
+        && isValidFamily(incoming(), familyId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isFamilyOwner(familyId) && isValidId(familyId)
+        && isValidFamily(incoming(), familyId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['familyName', 'parentPin', 'kioskStrictMode', 'lockMessage', 'updatedAt']);
+      allow delete: if false;
+
+      // Students subcollection
+      match /students/{studentId} {
+        allow get: if isFamilyOwner(familyId) && isValidId(studentId);
+        allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+        allow create: if isFamilyOwner(familyId) && isValidId(studentId)
+          && isValidStudent(incoming())
+          && familyExists(familyId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isFamilyOwner(familyId) && isValidId(studentId)
+          && isValidStudent(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Parent edit profile / override mode
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'grade', 'accessCode', 'overrideMode', 'avatarColor', 'focusAlertCount', 'updatedAt'])
+            // Action: Student acknowledge mode prompt
+            || incoming().diff(existing()).affectedKeys().hasOnly(['lastAckMode', 'lastAckLabel', 'lastAckAt', 'lastSeenAt', 'updatedAt'])
+            // Action: Student focus alert heartbeat
+            || incoming().diff(existing()).affectedKeys().hasOnly(['focusAlertCount', 'lastSeenAt', 'updatedAt'])
+            // Action: Reset alert count
+            || incoming().diff(existing()).affectedKeys().hasOnly(['focusAlertCount', 'updatedAt'])
+          );
+        allow delete: if isFamilyOwner(familyId) && isValidId(studentId);
+
+        // Schedule windows
+        match /schedules/{scheduleId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(scheduleId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(scheduleId)
+            && isValidSchedule(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if isFamilyOwner(familyId) && isValidId(scheduleId)
+            && isValidSchedule(incoming())
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'startTime', 'endTime', 'days', 'note', 'updatedAt']);
+          allow delete: if isFamilyOwner(familyId) && isValidId(scheduleId);
+        }
+
+        // Weekly timetable
+        match /timetable/{entryId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(entryId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(entryId)
+            && isValidTimetable(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if isFamilyOwner(familyId) && isValidId(entryId)
+            && isValidTimetable(incoming())
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['dayOfWeek', 'startTime', 'endTime', 'subject', 'note', 'updatedAt']);
+          allow delete: if isFamilyOwner(familyId) && isValidId(entryId);
+        }
+
+        // Study tasks
+        match /tasks/{taskId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(taskId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(taskId)
+            && isValidTask(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if isFamilyOwner(familyId) && isValidId(taskId)
+            && isValidTask(incoming())
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              // Action: Parent edits task
+              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'dueTime', 'completed', 'updatedAt'])
+              // Action: Student toggles completion
+              || incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+            );
+          allow delete: if isFamilyOwner(familyId) && isValidId(taskId);
+        }
+
+        // Lessons & file metadata
+        match /lessons/{lessonId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(lessonId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(lessonId)
+            && isValidLesson(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if isFamilyOwner(familyId) && isValidId(lessonId)
+            && isValidLesson(incoming())
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'content', 'externalUrl', 'updatedAt']);
+          allow delete: if isFamilyOwner(familyId) && isValidId(lessonId);
+
+          // Immutable chunked lesson attachment data
+          match /chunks/{chunkId} {
+            allow get: if isFamilyOwner(familyId) && isValidId(chunkId);
+            allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+            allow create: if isFamilyOwner(familyId) && isValidId(chunkId)
+              && isValidFileChunk(incoming())
+              && existsAfter(/databases/$(database)/documents/families/$(familyId)/students/$(studentId)/lessons/$(lessonId))
+              && incoming().createdAt == request.time;
+            allow update: if false;
+            allow delete: if isFamilyOwner(familyId) && isValidId(chunkId);
+          }
+        }
+
+        // Study & Entertainment links
+        match /links/{linkId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(linkId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(linkId)
+            && isValidWebLink(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if isFamilyOwner(familyId) && isValidId(linkId)
+            && isValidWebLink(incoming())
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'category', 'description', 'updatedAt']);
+          allow delete: if isFamilyOwner(familyId) && isValidId(linkId);
+        }
+
+        // Direct chat messages (append-only)
+        match /messages/{messageId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(messageId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(messageId)
+            && isValidChatMessage(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time;
+          allow update: if false;
+          allow delete: if isFamilyOwner(familyId) && isValidId(messageId);
+        }
+
+        // Focus & mode acknowledgment alerts (append-only)
+        match /alerts/{alertId} {
+          allow get: if isFamilyOwner(familyId) && isValidId(alertId);
+          allow list: if isFamilyOwner(familyId) && existing().ownerId == request.auth.uid;
+          allow create: if isFamilyOwner(familyId) && isValidId(alertId)
+            && isValidFocusAlert(incoming())
+            && studentExists(familyId, studentId)
+            && incoming().createdAt == request.time;
+          allow update: if false;
+          allow delete: if isFamilyOwner(familyId) && isValidId(alertId);
+        }
+      }
+    }
+  }
+}

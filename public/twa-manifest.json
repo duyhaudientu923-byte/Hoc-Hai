@@ -1,0 +1,19 @@
+{
+  "packageId": "app.hoccungcon.family",
+  "host": "ais-pre-obdz5az37e5ym3pz4adsg5-1026369695244.asia-east1.run.app",
+  "name": "HọcCùngCon",
+  "launcherName": "HọcCùngCon",
+  "display": "standalone",
+  "themeColor": "#0F766E",
+  "navigationColor": "#0F766E",
+  "backgroundColor": "#F8FAFC",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-obdz5az37e5ym3pz4adsg5-1026369695244.asia-east1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-obdz5az37e5ym3pz4adsg5-1026369695244.asia-east1.run.app/pwa-maskable-512x512.png",
+  "orientation": "default",
+  "fallbackType": "customtabs",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": []
+}

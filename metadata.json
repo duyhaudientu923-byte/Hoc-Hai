@@ -1,0 +1,6 @@
+{
+  "name": "HọcCùngCon",
+  "description": "Ứng dụng quản lý việc học cho phụ huynh và học sinh trên PC và Android: khung giờ học, giải trí, khóa tập trung, gửi bài học, thời khóa biểu, việc cần làm và nhắn tin trực tiếp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

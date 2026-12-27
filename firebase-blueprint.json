@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "Family": {
+      "title": "Family",
+      "description": "Shared family workspace owned by a single verified Google account, storing parent PIN and kiosk defaults.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "familyName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "parentPin": { "type": "string", "minLength": 4, "maxLength": 8, "pattern": "^[0-9]{4,8}$" },
+        "kioskStrictMode": { "type": "boolean" },
+        "lockMessage": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "familyName", "parentPin", "kioskStrictMode", "lockMessage", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student profile authorized by name and access code inside a family workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "grade": { "type": "string", "maxLength": 30 },
+        "accessCode": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[a-zA-Z0-9]+$" },
+        "overrideMode": { "type": "string", "enum": ["auto", "study", "break", "locked"] },
+        "avatarColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "lastAckMode": { "type": "string", "enum": ["none", "study", "break"] },
+        "lastAckLabel": { "type": "string", "maxLength": 80 },
+        "lastAckAt": { "type": "string", "format": "date-time" },
+        "focusAlertCount": { "type": "integer" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "grade", "accessCode", "overrideMode", "avatarColor", "lastAckMode", "lastAckLabel", "lastAckAt", "focusAlertCount", "lastSeenAt", "createdAt", "updatedAt"]
+    },
+    "ScheduleWindow": {
+      "title": "ScheduleWindow",
+      "description": "Parent-configured time window defining study, entertainment break, or locked hours.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["study", "break", "locked"] },
+        "startTime": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "endTime": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "days": { "type": "array", "description": "Weekday indices 0 (Sun) to 6 (Sat), max 7 items." },
+        "note": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "mode", "startTime", "endTime", "days", "note", "createdAt", "updatedAt"]
+    },
+    "TimetableEntry": {
+      "title": "TimetableEntry",
+      "description": "Weekly school or self-study subject slot displayed in the student timetable tab.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayOfWeek": { "type": "integer", "description": "0 (Sun) to 6 (Sat)." },
+        "startTime": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "endTime": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "note": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dayOfWeek", "startTime", "endTime", "subject", "note", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "To-do item assigned by parent to student with real-time completion toggle.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 50 },
+        "dueTime": { "type": "string", "maxLength": 40 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subject", "dueTime", "completed", "createdAt", "updatedAt"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Lesson note, optional external URL, and metadata for optional chunked attachment sent by parent.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 50 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "hasFile": { "type": "boolean" },
+        "fileName": { "type": "string", "maxLength": 120 },
+        "fileMime": { "type": "string", "maxLength": 120 },
+        "fileSize": { "type": "integer" },
+        "chunkCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subject", "content", "externalUrl", "hasFile", "fileName", "fileMime", "fileSize", "chunkCount", "createdAt", "updatedAt"]
+    },
+    "FileChunk": {
+      "title": "FileChunk",
+      "description": "Write-once base64 chunk for lesson file attachments (max 140KB each, max 6 chunks).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chunkIndex": { "type": "integer" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 140000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "chunkIndex", "data", "createdAt"]
+    },
+    "WebLink": {
+      "title": "WebLink",
+      "description": "Parent-approved study or entertainment website link.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500, "pattern": "^https?://.+$" },
+        "category": { "type": "string", "enum": ["study", "entertainment"] },
+        "description": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "url", "category", "description", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message between parent and student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["parent", "student"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "senderRole", "senderName", "text", "createdAt"]
+    },
+    "FocusAlert": {
+      "title": "FocusAlert",
+      "description": "Audit log of student mode acknowledgments and tab/fullscreen focus exits.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["visibility", "fullscreen", "blocked_link", "mode_ack"] },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Root family workspace keyed by verified Google owner UID."
+    },
+    "/families/{familyId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student profiles managed by the parent."
+    },
+    "/families/{familyId}/students/{studentId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleWindow" },
+      "description": "Time windows for study, break, and locked hours."
+    },
+    "/families/{familyId}/students/{studentId}/timetable/{entryId}": {
+      "schema": { "$ref": "#/entities/TimetableEntry" },
+      "description": "Weekly timetable entries."
+    },
+    "/families/{familyId}/students/{studentId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Student to-do list tasks."
+    },
+    "/families/{familyId}/students/{studentId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Lessons and attachment metadata sent by parent."
+    },
+    "/families/{familyId}/students/{studentId}/lessons/{lessonId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/FileChunk" },
+      "description": "Immutable base64 file chunks for lesson attachments."
+    },
+    "/families/{familyId}/students/{studentId}/links/{linkId}": {
+      "schema": { "$ref": "#/entities/WebLink" },
+      "description": "Curated study and entertainment links."
+    },
+    "/families/{familyId}/students/{studentId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Direct messages between parent and student."
+    },
+    "/families/{familyId}/students/{studentId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/FocusAlert" },
+      "description": "Focus-loss and mode acknowledgment logs."
+    }
+  }
+}
