@@ -1969,7 +1969,7 @@ export function ParentDashboard({
                     Triển khai file APK cài lên Android
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Ứng dụng đã sẵn sàng toàn bộ cấu hình chuẩn Android TWA (<code className="font-mono text-[11px]">manifest</code>, icon 512px, maskable icon, <code className="font-mono text-[11px]">twa-manifest.json</code> và <code className="font-mono text-[11px]">assetlinks.json</code>). Vì môi trường web hiện tại không chứa bộ biên dịch Android SDK để xuất thẳng file nhị phân <code className="font-mono">.apk</code>, bạn có thể xuất file APK đã ký số trong 2 phút bằng 1 trong 2 cách sau:
+                    Ứng dụng đã đặt chế độ <strong>ẩn thanh địa chỉ (fullscreen / standalone)</strong>. Cách nhanh nhất không cần xuất APK: mở link bằng Chrome/Safari rồi nhấn nút <strong>Cài màn hình</strong> — ứng dụng sẽ mở toàn màn hình sạch đẹp ngay lập tức. Nếu muốn xuất file nhị phân <code className="font-mono">.apk</code> riêng để gửi qua máy khác, bạn có thể đóng gói bằng 1 trong 2 cách sau (sau khi tạo APK, điền mã vân tay <strong>SHA-256</strong> của khóa ký vào <code className="font-mono text-[11px]">.well-known/assetlinks.json</code> để Android ẩn luôn thanh URL Chrome bên trong APK):
                   </p>
 
                   <div className="rounded-xl bg-teal-50/60 border border-teal-200 p-4 space-y-2.5">

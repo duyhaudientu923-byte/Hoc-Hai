@@ -62,6 +62,7 @@ import { ChatPanel } from './ChatPanel';
 import { CountdownClock } from './CountdownClock';
 import { InAppViewer, type ViewerTarget } from './InAppViewer';
 import { PinModal } from './PinModal';
+import { PWAInstallButton } from './PWAInstallButton';
 import { LiveToastStack, type LiveToastItem } from './LiveToastStack';
 import {
   getNotificationPermission,
@@ -905,7 +906,8 @@ export function StudentWorkspace({
                 );
               })}
             </nav>
-            <div className="p-3 border-t border-slate-200">
+            <div className="p-3 border-t border-slate-200 space-y-2">
+              <PWAInstallButton compact className="w-full" />
               <button
                 type="button"
                 onClick={() => {
@@ -950,6 +952,9 @@ export function StudentWorkspace({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="hidden sm:block">
+              <PWAInstallButton compact />
+            </div>
             {notifPerm === 'default' && (
               <button
                 type="button"
